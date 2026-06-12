@@ -5,22 +5,22 @@
 
 .dark {
   --background: 0 0% 7%;
-  --foreground: 0 0% 98%; 
-  --card: 0 0% 10%; 
+  --foreground: 0 0% 98%;
+  --card: 0 0% 10%;
   --card-foreground: 0 0% 98%;
   --muted: 0 0% 15%;
 }
 
 .lottery-container {
-  background-image: url('/background5.png');
+  background-image: url("/background6.jpeg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
-  
+
   /* Efeito de blur no background */
   backdrop-filter: blur(8px); /* Ajuste o valor (px) para intensidade */
-  
+
   /* Garante que o conteúdo interno não fique desfocado */
   &::before {
     content: "";
