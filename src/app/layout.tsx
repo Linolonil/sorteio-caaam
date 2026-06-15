@@ -1,17 +1,27 @@
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { Inter, JetBrains_Mono } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import "@/app/globals.css"
 
-const inter = Inter({ subsets: ["latin"] })
+const inter = Inter({ 
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+  display: "swap"
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap"
+})
 
 const siteUrl = "https://sorteio-caaam.vercel.app/" 
 
 export const metadata: Metadata = {
   // --- METADADOS BÁSICOS E SEO ---
   title: {
-    default: "Sistema de Sorteio OAB/CAAAM", // Título padrão
-    template: "%s | Sorteio OAB/CAAAM", // Template para títulos de outras páginas
+    default: "Sistema de Sorteio OAB/CAAAM",
+    template: "%s | Sorteio OAB/CAAAM",
   },
   description: "Sistema de sorteio online justo e transparente para eventos. Realize sorteios de forma fácil, moderna e auditável com a plataforma da OAB/CAAAM.",
   keywords: ["sorteio", "OAB", "CAAAM", "evento", "prêmios", "sistema online", "sorteio justo", "plataforma de sorteio"],
@@ -20,37 +30,28 @@ export const metadata: Metadata = {
   authors: [{ name: "CAAAM - Caixa de Assistência dos Advogados do Amazonas" }],
   creator: "CAAAM",
   
-  // --- FAVICON ---
+  // --- FAVICON (Local assets fallbacks for speed & offline compatibility) ---
   icons: {
-    icon: "https://caaam.org.br/wp-content/uploads/2022/09/cropped-favicon-32x32.jpg",
-    shortcut: "https://caaam.org.br/wp-content/uploads/2022/09/cropped-favicon-32x32.jpg",
-    apple: "https://caaam.org.br/wp-content/uploads/2022/09/cropped-favicon-32x32.jpg", // Ícone para dispositivos Apple
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
   },
 
-  // --- OPEN GRAPH (para compartilhamento em redes sociais ) ---
+  // --- OPEN GRAPH ---
   openGraph: {
     title: "Sistema de Sorteio OAB/CAAAM",
     description: "Realize sorteios justos e transparentes para seus eventos de forma moderna e auditável.",
     url: siteUrl,
     siteName: "Sistema de Sorteio OAB/CAAAM",
-    // Adicione uma imagem de compartilhamento (1200x630px é o ideal)
-    // images: [
-    //   {
-    //     url: `${siteUrl}/og-image.png`, 
-    //     width: 1200,
-    //     height: 630,
-    //   },
-    // ],
     locale: "pt_BR",
     type: "website",
   },
 
-  // --- TWITTER CARD (para compartilhamento no Twitter) ---
+  // --- TWITTER CARD ---
   twitter: {
     card: "summary_large_image",
     title: "Sistema de Sorteio OAB/CAAAM",
     description: "Realize sorteios justos e transparentes para seus eventos de forma moderna e auditável.",
-    // images: [`${siteUrl}/og-image.png`], // A mesma imagem do Open Graph
   },
 
   // --- ROBOTS E INDEXAÇÃO ---
@@ -73,17 +74,20 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html lang="pt-BR" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <body className="antialiased font-sans bg-background text-foreground min-h-screen">
         <ThemeProvider 
           attribute="class" 
           defaultTheme="dark" 
-          enableSystem={false} // Mantido conforme seu código original
+          enableSystem={false}
           disableTransitionOnChange
         >
-          {children}
+          <main id="app-root">
+            {children}
+          </main>
         </ThemeProvider>
       </body>
     </html>
   )
 }
+

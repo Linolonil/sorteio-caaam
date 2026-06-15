@@ -3,11 +3,21 @@
 import { useEffect } from "react"
 import confetti from "canvas-confetti"
 
-export function Confetti() {
+export function ConfettiEffect() {
   useEffect(() => {
     const duration = 5 * 1000
     const animationEnd = Date.now() + duration
-    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 }
+    
+    // OAB Navy Deep, OAB Gold, Light Gold, and Pure White
+    const colors = ["#0A2240", "#C5A880", "#D4AF37", "#FFFFFF", "#1E3B8B"]
+    
+    const defaults = { 
+      startVelocity: 30, 
+      spread: 360, 
+      ticks: 60, 
+      zIndex: 100, // Make sure it renders above other elements
+      colors 
+    }
 
     function randomInRange(min: number, max: number) {
       return Math.random() * (max - min) + min
@@ -22,7 +32,7 @@ export function Confetti() {
 
       const particleCount = 50 * (timeLeft / duration)
 
-      // since particles fall down, start a bit higher than random
+      // Emit confetti from left and right edges
       confetti({
         ...defaults,
         particleCount,
@@ -40,4 +50,4 @@ export function Confetti() {
 
   return null
 }
-
+export default ConfettiEffect

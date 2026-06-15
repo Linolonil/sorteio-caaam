@@ -1,15 +1,22 @@
-// app/page.tsx (ou onde seu componente principal está)
 "use client"
 
+import React from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import Image from "next/image"
-import { ThemeToggle } from "@/components/themeToggle" // Ajuste o caminho se necessário
+import dynamic from "next/dynamic"
+import { ThemeToggle } from "@/components/ThemeToggle"
 import { useLottery } from "@/hooks/useLottery"
 import { ConfigurationScreen } from "@/components/lottery/ConfigurationScreen"
 import { DrawingScreen } from "@/components/lottery/DrawingScreen"
-import { Confetti } from "./confetti"
+import { ToastProvider } from "@/components/ui/toast"
+import { ACTIVE_BACKGROUND_IMAGE } from "@/lib/constants"
 
-export default function HomePage() {
+// Dynamically import Confetti for bundle size optimization
+const ConfettiEffect = dynamic(() => import("@/components/shared/ConfettiEffect"), { 
+  ssr: false 
+})
+
+function HomePageContent() {
   const lottery = useLottery({
     numberOfPrizes: 10,
     numberOfParticipants: 100,
@@ -17,43 +24,76 @@ export default function HomePage() {
   })
 
   return (
-    <div className="lottery-container min-h-screen flex flex-col items-center relative overflow-hidden p-4">
-      <div className="absolute top-4 right-4">
+    <div className="min-h-screen flex flex-col items-center relative overflow-hidden p-4 sm:p-6 md:p-8">
+      {/* Dynamic Background Image - optimized using Next.js Image */}
+      <Image
+        src={ACTIVE_BACKGROUND_IMAGE}
+        alt="Fundo Temático do Evento"
+        fill
+        sizes="100vw"
+        priority
+        quality={80}
+        className="object-cover -z-20 filter blur-[4px] scale-[1.03] select-none pointer-events-none"
+      />
+      
+      {/* Dark overlay to ensure contrast and premium glassmorphism visibility */}
+      <div className="absolute inset-0 bg-slate-950/45 dark:bg-slate-950/65 -z-10 pointer-events-none" />
+
+      {/* Theme toggle positioned at the top right */}
+      <div className="absolute top-4 right-4 z-30">
         <ThemeToggle />
       </div>
       
-      {lottery.showConfetti && <Confetti />}
+      {/* Confetti effect when lottery completes */}
+      {lottery.showConfetti && <ConfettiEffect />}
 
+      {/* Header / Logo bar */}
       <motion.div
-        initial={{ y: -50, opacity: 0 }}
+        initial={{ y: -30, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5 }}
-        className="mt-8 mb-6 md:mb-10 w-full max-w-md"
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="mt-6 mb-8 md:mb-12 w-full max-w-md"
       >
-        <div className="p-4 rounded-xl shadow-lg flex justify-center bg-white/90 dark:bg-black/90 border border-gray-200 dark:border-gray-700 backdrop-blur-sm">
+        <div className="p-4 rounded-2xl shadow-xl flex justify-center bg-card backdrop-blur-md border border-border/80">
           <Image
             src="/logo.png"
             alt="OAB CAAAM Amazonas"
-            width={300}
-            height={100}
-            className="h-auto w-full max-w-[300px] object-contain"
+            width={280}
+            height={90}
+            className="h-auto w-full max-w-[280px] object-contain dark:brightness-110"
             priority
           />
         </div>
       </motion.div>
 
-      <AnimatePresence mode="wait">
-        {!lottery.isConfigured ? (
-          <ConfigurationScreen
-            key="config"
-            config={lottery.config}
-            setConfig={(newConfig) => lottery.setConfig(newConfig)}
-            onStart={lottery.startDraw}
-          />
-        ) : (
-          <DrawingScreen key="drawing" lottery={lottery} />
-        )}
-      </AnimatePresence>
+      {/* Main Content Area */}
+      <div className="w-full flex justify-center items-center flex-1 max-w-5xl">
+        <AnimatePresence mode="wait">
+          {!lottery.isConfigured ? (
+            <ConfigurationScreen
+              key="config"
+              config={lottery.config}
+              setConfig={(newConfig) => lottery.setConfig(newConfig)}
+              onStart={lottery.startDraw}
+            />
+          ) : (
+            <DrawingScreen key="drawing" lottery={lottery} />
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Footer copyright */}
+      <footer className="mt-12 text-center text-xs text-white/50 dark:text-muted-foreground select-none">
+        <p>© {new Date().getFullYear()} OAB CAAAM Amazonas. Todos os direitos reservados.</p>
+      </footer>
     </div>
+  )
+}
+
+export default function HomePage() {
+  return (
+    <ToastProvider>
+      <HomePageContent />
+    </ToastProvider>
   )
 }
