@@ -23,7 +23,9 @@ export function useLottery(initialConfig: LotteryConfig) {
   const [isConfigured, setIsConfigured] = useState<boolean>(false)
   const [drawnNumbers, setDrawnNumbers] = useState<number[]>([])
   const [pool, setPool] = useState<number[]>([])
+  const [poolIndex, setPoolIndex] = useState<number>(0)
   const [isDrawing, setIsDrawing] = useState<boolean>(false)
+  const [nextWinningNumber, setNextWinningNumber] = useState<number | null>(null)
   const [currentPrize, setCurrentPrize] = useState<number>(1)
   const [showConfetti, setShowConfetti] = useState<boolean>(false)
   const [redrawingIndex, setRedrawingIndex] = useState<number | null>(null)
@@ -68,9 +70,10 @@ export function useLottery(initialConfig: LotteryConfig) {
         available.push(i)
       }
     }
-    
+
     // Set pre-shuffled pool
     setPool(shuffle(available))
+    setPoolIndex(0)
     setIsConfigured(true)
     return { success: true }
   }, [config.numberOfParticipants, excludedNumbers, validateConfiguration])
@@ -79,70 +82,63 @@ export function useLottery(initialConfig: LotteryConfig) {
     if (currentPrize > config.numberOfPrizes || isDrawing) return
 
     setIsDrawing(true)
-    
-    // Draw from pre-shuffled pool
-    const nextIndex = drawnNumbers.length
-    if (nextIndex >= pool.length) {
+
+    // Draw from pre-shuffled pool using the dedicated pointer
+    if (poolIndex >= pool.length) {
       setIsDrawing(false)
       return
     }
-    
-    const newNumber = pool[nextIndex]
+
+    const newNumber = pool[poolIndex]
+    setNextWinningNumber(newNumber)
+    setPoolIndex(prev => prev + 1)
 
     // Suspense delay
     setTimeout(() => {
       setDrawnNumbers(prev => [...prev, newNumber])
+      setNextWinningNumber(null)
       if (currentPrize === config.numberOfPrizes) {
         setShowConfetti(true)
         setTimeout(() => setShowConfetti(false), 5000)
       }
       setCurrentPrize(prev => prev + 1)
       setIsDrawing(false)
-    }, 1200) // 1.2s delay for suspense and ball roll visual
-  }, [currentPrize, config.numberOfPrizes, isDrawing, pool, drawnNumbers.length])
+    }, 2500) // 2.5s delay for suspense and ball roll visual
+  }, [currentPrize, config.numberOfPrizes, isDrawing, pool, poolIndex])
 
   const redrawNumber = useCallback((index: number) => {
     if (isDrawing || redrawingIndex !== null) {
       return { success: false, error: "Sorteio em andamento. Aguarde." }
     }
-    
+
     // Draw the next undrawn number from the pool
-    const nextPoolIndex = drawnNumbers.length
-    if (nextPoolIndex >= pool.length) {
+    if (poolIndex >= pool.length) {
       return { success: false, error: "Não há mais participantes disponíveis no sorteio." }
     }
 
     setRedrawingIndex(index)
-    const newNumber = pool[nextPoolIndex]
+    const newNumber = pool[poolIndex]
+    setNextWinningNumber(newNumber)
+    setPoolIndex(prev => prev + 1)
 
     setTimeout(() => {
-      // Swapping values in the pool to preserve uniqueness and pool status
-      const oldNumber = drawnNumbers[index]
-      setPool(prev => {
-        const nextPool = [...prev]
-        const oldPos = nextPool.indexOf(oldNumber)
-        const newPos = nextPool.indexOf(newNumber)
-        if (oldPos !== -1 && newPos !== -1) {
-          nextPool[oldPos] = newNumber
-          nextPool[newPos] = oldNumber
-        }
-        return nextPool
-      })
-
       setDrawnNumbers(prev => {
         const newNumbers = [...prev]
         newNumbers[index] = newNumber
         return newNumbers
       })
+      setNextWinningNumber(null)
       setRedrawingIndex(null)
-    }, 1200)
+    }, 2500)
 
     return { success: true }
-  }, [isDrawing, redrawingIndex, pool, drawnNumbers])
+  }, [isDrawing, redrawingIndex, pool, poolIndex])
 
   const resetDraw = useCallback(() => {
     setDrawnNumbers([])
     setPool([])
+    setPoolIndex(0)
+    setNextWinningNumber(null)
     setCurrentPrize(1)
     setShowConfetti(false)
     setIsConfigured(false)
@@ -165,6 +161,7 @@ export function useLottery(initialConfig: LotteryConfig) {
     isConfigured,
     drawnNumbers,
     isDrawing,
+    nextWinningNumber,
     currentPrize,
     showConfetti,
     redrawingIndex,

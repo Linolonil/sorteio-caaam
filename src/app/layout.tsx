@@ -18,6 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 const siteUrl = "https://sorteio-caaam.vercel.app/" 
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   // --- METADADOS BÁSICOS E SEO ---
   title: {
     default: "Sistema de Sorteio OAB/CAAAM",
@@ -29,13 +30,6 @@ export const metadata: Metadata = {
   // --- AUTORIA E PUBLISHER ---
   authors: [{ name: "CAAAM - Caixa de Assistência dos Advogados do Amazonas" }],
   creator: "CAAAM",
-  
-  // --- FAVICON (Local assets fallbacks for speed & offline compatibility) ---
-  icons: {
-    icon: "/logo.png",
-    shortcut: "/logo.png",
-    apple: "/logo.png",
-  },
 
   // --- OPEN GRAPH ---
   openGraph: {
@@ -45,6 +39,14 @@ export const metadata: Metadata = {
     siteName: "Sistema de Sorteio OAB/CAAAM",
     locale: "pt_BR",
     type: "website",
+    images: [
+      {
+        url: "/caaam.jpeg",
+        width: 800,
+        height: 600,
+        alt: "Logo OAB CAAAM",
+      },
+    ],
   },
 
   // --- TWITTER CARD ---
