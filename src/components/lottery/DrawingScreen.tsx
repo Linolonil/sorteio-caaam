@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { motion, AnimatePresence, animate } from "framer-motion"
+import React, { useState } from "react"
+import { motion, AnimatePresence } from "framer-motion"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast"
 import { ProgressBar } from "@/components/ui/progress-bar"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 
+import { LotteryBall } from "@/components/lottery/animation/LotteryBall"
 interface DrawnNumbersListProps {
   drawnNumbers: number[]
   redrawingIndex: number | null
@@ -76,8 +77,11 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
     drawnNumbers,
     isDrawing,
     nextWinningNumber,
+    lastWinner,
     currentPrize,
     redrawingIndex,
+    eligibleNumbers,
+    animationDuration,
     drawNextNumber,
     resetDraw,
     redrawNumber,
@@ -91,28 +95,6 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
 
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState<boolean>(false)
   const [redrawIndexToConfirm, setRedrawIndexToConfirm] = useState<number | null>(null)
-
-  const [rollingNumber, setRollingNumber] = useState<number>(1)
-
-  useEffect(() => {
-    if (!isDrawing || nextWinningNumber === null) return
-
-    // Calculate a target that forces the counter to loop through the maximum multiple times
-    const loops = 4
-    const endValue = nextWinningNumber + (config.numberOfParticipants * loops)
-
-    const controls = animate(1, endValue, {
-      duration: 2.5, // Matches the timeout in useLottery
-      ease: [0.15, 0.85, 0.35, 1], // Nice dramatic deceleration
-      onUpdate: (latest) => {
-        let val = Math.round(latest) % config.numberOfParticipants
-        if (val === 0) val = config.numberOfParticipants
-        setRollingNumber(val)
-      }
-    })
-
-    return () => controls.stop()
-  }, [isDrawing, nextWinningNumber, config.numberOfParticipants])
 
   const handleAddPrizes = () => {
     const result = addMorePrizes(additionalPrizes)
@@ -135,7 +117,7 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
     if (result && !result.success && result.error) {
       toastError(result.error)
     } else {
-      toastSuccess(`Prêmio ${redrawIndexToConfirm + 1} sorteado novamente!`, "Re-sorteio Iniciado")
+      toastSuccess(`Resorteando o prêmio ${redrawIndexToConfirm + 1}.`, "Resorteio iniciado")
     }
     setRedrawIndexToConfirm(null)
   }
@@ -188,6 +170,7 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowAddPrizeInput(true)}
+                  disabled={isDrawing}
                   className="bg-card hover:bg-muted/80 text-foreground border-border text-xs gap-1.5 h-9 px-3 rounded-lg cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -199,13 +182,14 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
                     type="number"
                     min="1"
                     value={additionalPrizes || ""}
-                    onChange={(e) => setAdditionalPrizes(parseInt(e.target.value, 10))}
+                    onChange={(e) => setAdditionalPrizes(Number(e.target.value))}
                     className="w-16 h-7 text-sm font-mono px-2 py-0 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                     placeholder="Qtd."
                   />
                   <Button
                     size="sm"
                     onClick={handleAddPrizes}
+                    disabled={isDrawing}
                     className="h-7 px-2.5 text-xs bg-brand-navy hover:bg-brand-navy/90 dark:bg-brand-gold dark:text-brand-navy dark:hover:bg-brand-gold/90 text-white font-semibold cursor-pointer"
                   >
                     Ok
@@ -244,49 +228,16 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
             </div>
           </div>
 
-          {/* Big Lottery Ball */}
-          <div className="relative select-none my-2 flex-1 flex items-center justify-center min-h-0 w-full overflow-hidden [container-type:size]">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={isDrawing ? "rolling" : (drawnNumbers.length > 0 ? drawnNumbers[drawnNumbers.length - 1] : "initial")}
-                initial={{ scale: 0.85, opacity: 0, rotate: -20 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.85, opacity: 0, rotate: 20 }}
-                transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                className={`
-                  w-[min(90cqw,90cqh)] 
-                  h-[min(90cqw,90cqh)] 
-                  max-w-[650px]
-                  max-h-[650px]
-                  aspect-square 
-                  rounded-full flex flex-col items-center justify-center font-bold font-mono shadow-xl relative
-                  ${isDrawing
-                    ? "lottery-ball-navy animate-spin duration-[500ms] border-2 border-brand-navy/50"
-                    : "bg-[#CFB47C]"
-                  }`}
-              >
-                <span
-                  className={`drop-shadow-sm leading-none ${isDrawing ? 'text-white' : 'text-[#0A2240]'}`}
-                  style={{ fontSize: "clamp(3rem, min(28cqw, 28cqh), 12rem)" }}
-                >
-                  {isDrawing
-                    ? String(rollingNumber).padStart(3, "0")
-                    : (drawnNumbers.length > 0
-                      ? String(drawnNumbers[drawnNumbers.length - 1]).padStart(3, "0")
-                      : "---"
-                    )
-                  }
-                </span>
-                {!isDrawing && drawnNumbers.length > 0 && (
-                  <span
-                    className="font-semibold tracking-widest text-[#0A2240]/70 uppercase mt-2"
-                    style={{ fontSize: "clamp(0.6rem, min(4cqw, 4cqh), 1.5rem)" }}
-                  >
-                    Sorteado
-                  </span>
-                )}
-              </motion.div>
-            </AnimatePresence>
+          {/* Nova animação do sorteio */}
+          <div className="relative my-2 flex-1 flex items-center justify-center min-h-[220px] w-full overflow-hidden">
+            <LotteryBall
+              isDrawing={isDrawing}
+              winningNumber={nextWinningNumber}
+              lastWinner={lastWinner}
+              participants={config.numberOfParticipants}
+              eligibleNumbers={eligibleNumbers}
+              duration={animationDuration}
+            />
           </div>
 
           {/* Progress bar */}
@@ -303,8 +254,11 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
         <div className="flex flex-col sm:flex-row gap-3 justify-center px-6 sm:px-8 py-6 border-t border-border/30 bg-muted/10 shrink-0">
           <Button
             className="w-full sm:w-auto px-10 h-12 text-base font-semibold bg-gradient-to-r from-[#0d2a4a] to-[#164170] hover:from-[#11355c] hover:to-[#1d5087] dark:from-[#d4af37] dark:to-[#f3e5ab] dark:hover:from-[#c5a02e] dark:hover:to-[#ebdca2] text-white dark:text-[#0A2240] rounded-xl shadow-md border border-brand-gold/10 transition-all cursor-pointer flex items-center justify-center"
-            onClick={drawNextNumber}
-            disabled={isDrawing || isFinished}
+            onClick={() => {
+              const result = drawNextNumber()
+              if (!result.success && result.error) toastError(result.error)
+            }}
+            disabled={isDrawing || isFinished || redrawingIndex !== null}
           >
             <Ticket className="mr-2 h-5 w-5 shrink-0" />
             {isDrawing ? "Sorteando..." : isFinished ? "Sorteio Concluído" : "Sortear Próximo"}
@@ -312,7 +266,7 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
           <Button
             variant="outline"
             onClick={() => setIsResetConfirmOpen(true)}
-            disabled={isDrawing || drawnNumbers.length === 0}
+            disabled={isDrawing}
             className="w-full sm:w-auto h-12 px-6 rounded-xl border-border text-foreground hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/20 cursor-pointer"
           >
             <RotateCcw className="mr-2 h-4 w-4 shrink-0" />
@@ -360,10 +314,11 @@ export function DrawingScreen({ lottery }: { lottery: UseLotteryReturn }) {
       <ConfirmDialog
         isOpen={isResetConfirmOpen}
         title="Reiniciar Sorteio?"
-        description="Esta ação irá apagar todos os números já sorteados e a configuração atual. Você terá que configurar os parâmetros novamente. Deseja continuar?"
+        description="Esta ação apagará os resultados. Os parâmetros serão mantidos para edição. Deseja continuar?"
         confirmText="Sim, Reiniciar"
         cancelText="Voltar"
         onConfirm={() => {
+          if (isDrawing) return
           resetDraw()
           setIsResetConfirmOpen(false)
           toastSuccess("O sorteio foi reiniciado.", "Sucesso")
